@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>中国移动云盘授权捕获（MVP）</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 24px; color: #222; }
+      .card { max-width: 860px; border: 1px solid #ddd; border-radius: 10px; padding: 16px; }
+      .row { margin: 12px 0; display: flex; gap: 10px; flex-wrap: wrap; }
+      button { padding: 8px 14px; cursor: pointer; }
+      .hint { color: #555; }
+      pre { background: #f6f8fa; border-radius: 8px; padding: 12px; overflow: auto; min-height: 120px; }
+      .ok { color: #0a7a2f; }
+      .err { color: #b42318; }
+      code { background: #f1f3f5; padding: 0 4px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h2>中国移动云盘授权捕获（MVP）</h2>
+      <p class="hint">
+        1) 安装本项目提供的浏览器扩展（目录：<code>tools/cmcc-capture-extension</code>）；
+        2) 登录中国移动云盘网页并浏览文件列表；
+        3) 扩展会自动将 Authorization 回传到本地服务，并自动尝试创建/更新存储与启动监听。
+      </p>
+      <div class="row">
+        <button id="btnRefresh">刷新授权状态</button>
+        <button id="btnClear">清空本地授权</button>
+        <button id="btnProvision">用授权创建/更新 Alist 存储</button>
+        <button id="btnAutoSetup">基于现有挂载一键启用监听</button>
+        <button id="btnMonitor">刷新下载监控</button>
+      </div>
+      <p class="hint">下载监控：优先查看 aria2 active/waiting/stopped；watcher jobs 用于追踪由本服务提交的任务。</p>
+      <p id="status"></p>
+      <pre id="out">{}</pre>
+    </div>
+
+    <script>
+      const outEl = document.getElementById("out");
+      const statusEl = document.getElementById("status");
+      const btnRefresh = document.getElementById("btnRefresh");
+      const btnClear = document.getElementById("btnClear");
+      const btnProvision = document.getElementById("btnProvision");
+      const btnAutoSetup = document.getElementById("btnAutoSetup");
+      const btnMonitor = document.getElementById("btnMonitor");
+
+      function setStatus(text, ok) {
+        statusEl.textContent = text;
+        statusEl.className = ok ? "ok" : "err";
+      }
+      function setOut(d) {
+        outEl.textContent = JSON.stringify(d, null, 2);
+      }
+
+      async function refresh() {
+        try {
+          const r = await fetch("/api/cmcc/credential");
+          const d = await r.json();
+          setOut(d);
+          if (d.hasCredential) setStatus("已捕获授权，可继续自动配置。", true);
+          else setStatus("尚未捕获授权。请安装扩展后登录移动云盘网页。", false);
+        } catch (e) {
+          setStatus(e.message || "读取失败", false);
+        }
+      }
+
+      btnRefresh.onclick = refresh;
+      btnClear.onclick = async () => {
+        try {
+          const r = await fetch("/api/cmcc/clear-credential", { method: "POST" });
+          const d = await r.json();
+          setOut(d);
+          setStatus("已清空本地授权。", true);
+        } catch (e) {
+          setStatus(e.message || "清空失败", false);
+        }
+      };
+      btnProvision.onclick = async () => {
+        try {
+          const r = await fetch("/api/cmcc/provision-storage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mountPath: "/nas" }),
+          });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error || "创建/更新存储失败");
+          setOut(d);
+          setStatus(`已创建/更新存储：${d.mountPath}`, true);
+        } catch (e) {
+          setStatus(e.message || "创建/更新存储失败", false);
+        }
+      };
+      btnAutoSetup.onclick = async () => {
+        try {
+          const r = await fetch("/api/cmcc/auto-setup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ clearHistory: "0", downloadMode: "aria2", name: "cmcc-root-auto" }),
+          });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error || "自动配置失败");
+          setOut(d);
+          setStatus(`已启动监听：${d.mountPath}`, true);
+        } catch (e) {
+          setStatus(e.message || "自动配置失败", false);
+        }
+      };
+
+      btnMonitor.onclick = async () => {
+        try {
+          const r = await fetch("/api/cmcc/monitor?limit=50");
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error || "读取监控失败");
+          setOut(d);
+          const s = d.aria2?.summary;
+          if (s) {
+            setStatus(`监控已刷新：active=${s.active}, waiting=${s.waiting}, stopped=${s.stopped}`, true);
+          } else {
+            setStatus("监控已刷新。", true);
+          }
+        } catch (e) {
+          setStatus(e.message || "读取监控失败", false);
+        }
+      };
+
+      refresh();
+      setInterval(() => {
+        btnMonitor.click();
+      }, 10000);
+    </script>
+  </body>
+</html>

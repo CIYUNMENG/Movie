@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>CMCC 捕获 — 服务地址</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 1.5rem; }
+    label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
+    input { width: 100%; box-sizing: border-box; padding: 0.5rem; font-size: 1rem; }
+    button { margin-top: 0.75rem; padding: 0.45rem 1rem; cursor: pointer; }
+    .hint { color: #555; font-size: 0.9rem; margin-top: 0.5rem; line-height: 1.45; }
+    #status { margin-top: 0.75rem; font-size: 0.9rem; }
+    .ok { color: #0a0; }
+    .err { color: #a00; }
+  </style>
+</head>
+<body>
+  <h1>Movie / CMCC 服务根地址</h1>
+  <p class="hint">
+    本机跑 Node：填 <code>http://localhost:20500</code>。<br />
+    服务在开发板 / 局域网机器：填 <code>http://&lt;那台机器的 IP&gt;:20500</code>（不要填你电脑上的 localhost）。
+  </p>
+  <label for="serverBaseUrl">根地址（无末尾斜杠）</label>
+  <input id="serverBaseUrl" type="url" placeholder="http://192.168.1.10:20500" autocomplete="off" />
+  <button type="button" id="save">保存</button>
+  <div id="status"></div>
+  <script src="options.js"></script>
+</body>
+</html>

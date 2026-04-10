@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Local env (secrets) — use .env.example as template
+.env
+.env.*
+!.env.example
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+.idea
+.fleet
+.vscode/*.local.json
+
+# Build / cache (root + common)
+dist
+.output
+.cache
+*.tsbuildinfo
+
+# Local/runtime data & secrets (do not publish)
+data/cmcc-credential.json
+downloads/
+tools/alist-data/data.db
+tools/alist/*.zip

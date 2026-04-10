@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alist 直链测试</title>
+    <link rel="stylesheet" href="./alist-test.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="top">
+        <h1>Alist 直链测试</h1>
+        <p class="sub">
+          通过服务端调用 Alist 的 <code>/api/fs/get</code>，获取文件的 <strong>raw_url</strong>（临时直链，可交给 aria2 / IDM）。
+        </p>
+        <p class="warn">
+          <strong>说明：</strong>此处需要的是你在 <strong>Alist 里已挂载存储</strong> 下的<strong>文件路径</strong>（如 <code>/阿里云盘/电影/xxx.mkv</code>）。第三方网盘「分享页」链接<strong>不能</strong>自动挂载或转路径，需先转存并在 Alist 中定位文件。
+          若你粘贴的是<strong>当前服务端配置的 Alist 站点</strong>里文件页的 <code>http(s)://...</code> 地址（与 <code>ALIST_BASE_URL</code> 同源），可自动从 URL 提取 path；短链 <code>/d/...</code> 不支持。
+        </p>
+        <p class="nav"><a href="./index.html">← 返回对话页</a></p>
+      </header>
+
+      <section class="card">
+        <h2>获取直链</h2>
+        <label for="path">Alist 文件路径 <code>path</code></label>
+        <input
+          id="path"
+          type="text"
+          spellcheck="false"
+          placeholder="/挂载名/文件夹/文件名.mkv，或本站文件页完整 URL"
+          autocomplete="off"
+        />
+
+        <label for="pwd">目录密码（可选，加密文件夹时填写）</label>
+        <input id="pwd" type="password" autocomplete="off" placeholder="无则留空" />
+
+        <div class="actions">
+          <button type="button" id="btnResolve">获取直链</button>
+          <button type="button" id="btnStatus" class="secondary">检查服务端配置</button>
+        </div>
+
+        <div id="statusLine" class="status-line" hidden></div>
+
+        <div id="resultBox" class="result-box" hidden>
+          <div class="result-toolbar">
+            <span class="label">raw_url</span>
+            <button type="button" id="btnCopy" class="small">复制直链</button>
+          </div>
+          <textarea id="rawUrl" readonly rows="3" placeholder="（成功后将显示直链）"></textarea>
+          <details class="raw-json">
+            <summary>完整 JSON 响应</summary>
+            <pre id="fullJson"></pre>
+          </details>
+        </div>
+      </section>
+
+      <section class="card muted">
+        <h3>常见问题</h3>
+        <ul>
+          <li>服务端需配置 <code>ALIST_BASE_URL</code>，以及 <code>ALIST_TOKEN</code> 或 <code>ALIST_USERNAME</code> + <code>ALIST_PASSWORD</code>（见项目 <code>.env.example</code>）。</li>
+          <li>直链通常带签名、<strong>短期有效</strong>，请勿当永久链接缓存。</li>
+          <li>若返回「目录」而无 <code>raw_url</code>，请把 path 指到<strong>具体文件</strong>而非文件夹。</li>
+        </ul>
+      </section>
+    </main>
+    <script src="./alist-test.js"></script>
+  </body>
+</html>

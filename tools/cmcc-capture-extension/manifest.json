@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "CMCC Auth Capture (Local MVP)",
+  "version": "0.2.0",
+  "description": "Capture China Mobile Cloud auth header and send to Movie server (localhost or LAN IP).",
+  "permissions": ["webRequest", "storage", "notifications", "permissions"],
+  "host_permissions": [
+    "*://yun.139.com/*",
+    "*://*.mcloud.139.com/*",
+    "http://localhost:20500/*",
+    "http://127.0.0.1:20500/*"
+  ],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "CMCC Auth Capture — 点击打开选项设置服务地址"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  }
+}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>影视资源 AI 对话</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="chat-card">
+        <h1>影视资源 AI 对话</h1>
+        <p class="hint">
+          输入一句话需求，系统会自动识别意图，执行全网检索并汇总可用链接（当前只做链接返回验证）。
+          <a href="./alist-test.html" class="hint-link">打开 Alist 直链测试页</a>
+          ·
+          <a href="./cmcc-auto-setup.html" class="hint-link">中国移动云盘一键自动配置</a>
+          ·
+          <a href="./cmcc-auth-capture.html" class="hint-link">中国移动云盘授权捕获</a>
+        </p>
+
+        <div class="skill-row">
+          <label for="skillSelect">ClawHub 技能（可选，<code>skills/*/SKILL.md</code>）</label>
+          <select id="skillSelect" aria-label="选择技能">
+            <option value="">不使用技能</option>
+          </select>
+        </div>
+
+        <div class="provider-row">
+          <label for="providerSelect">搜索提供者链（可选，默认读服务端 SEARCH_PROVIDER_CHAIN）</label>
+          <select id="providerSelect" aria-label="搜索提供者">
+            <option value="">默认（服务端配置）</option>
+            <option value="panhub_http">仅 PanHub HTTP</option>
+            <option value="panhub_http,legacy_serp">PanHub → 回退 legacy（需 LEGACY_SERP_ENABLED=1）</option>
+            <option value="legacy_serp">仅 legacy（需 LEGACY_SERP_ENABLED=1）</option>
+          </select>
+        </div>
+
+        <div class="debug-row">
+          <label class="debug-label">
+            <input type="checkbox" id="debugCheck" />
+            显示诊断详情（含每步耗时、豆包调用次数、DuckDuckGo 抓取结果；不含 TorrentClaw API 调用）
+          </label>
+        </div>
+
+        <details class="alist-panel">
+          <summary>Alist 直链（挂载路径下的文件 → raw_url，需配置 ALIST_BASE_URL + 鉴权）</summary>
+          <div class="alist-inner">
+            <label for="alistPath">文件路径 path</label>
+            <input
+              id="alistPath"
+              type="text"
+              placeholder="/你的挂载名/文件夹/文件名.mkv"
+              autocomplete="off"
+            />
+            <label for="alistPwd">目录密码（可选）</label>
+            <input id="alistPwd" type="password" placeholder="加密文件夹时填写" autocomplete="off" />
+            <button type="button" id="alistResolveBtn">获取直链</button>
+            <pre id="alistOut" class="alist-out" hidden></pre>
+          </div>
+        </details>
+
+        <div id="messages" class="messages"></div>
+
+        <form id="chatForm" class="chat-form">
+          <textarea
+            id="input"
+            placeholder="例如：帮我找《大都会》1927 的合法可观看资源"
+            rows="3"
+          ></textarea>
+          <button type="submit" id="sendBtn">发送</button>
+        </form>
+      </section>
+    </main>
+    <script src="./app.js"></script>
+  </body>
+</html>

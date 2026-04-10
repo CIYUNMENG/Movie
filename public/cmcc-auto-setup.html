@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>中国移动云盘一键自动配置</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 24px; color: #222; }
+      .card { max-width: 860px; border: 1px solid #ddd; border-radius: 10px; padding: 16px; }
+      .row { margin: 12px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      input, select { padding: 8px 10px; min-width: 260px; }
+      button { padding: 8px 14px; cursor: pointer; }
+      pre { background: #f6f8fa; border-radius: 8px; padding: 12px; overflow: auto; }
+      .ok { color: #0a7a2f; }
+      .err { color: #b42318; }
+      .hint { color: #555; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h2>中国移动云盘一键自动配置</h2>
+      <p class="hint">前提：你已在 Alist 中完成中国移动云盘登录/授权。本页会自动识别挂载点并将其根目录配置为 watcher 监听目录。</p>
+
+      <div class="row">
+        <button id="btnDiscover">1) 识别挂载点</button>
+        <select id="mountSelect">
+          <option value="">（先识别挂载点）</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label>轮询间隔(ms)</label>
+        <input id="intervalMs" type="number" value="5000" />
+        <label>下载模式</label>
+        <select id="downloadMode">
+          <option value="aria2">aria2 自动下载</option>
+          <option value="none">仅生成直链</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <button id="btnSetup">2) 一键自动配置</button>
+        <button id="btnStatus">3) 查看 watcher 状态</button>
+      </div>
+
+      <p id="status"></p>
+      <pre id="out">{}</pre>
+    </div>
+
+    <script>
+      const btnDiscover = document.getElementById("btnDiscover");
+      const btnSetup = document.getElementById("btnSetup");
+      const btnStatus = document.getElementById("btnStatus");
+      const mountSelect = document.getElementById("mountSelect");
+      const intervalMsEl = document.getElementById("intervalMs");
+      const downloadModeEl = document.getElementById("downloadMode");
+      const statusEl = document.getElementById("status");
+      const outEl = document.getElementById("out");
+
+      function setStatus(text, ok) {
+        statusEl.textContent = text;
+        statusEl.className = ok ? "ok" : "err";
+      }
+      function setOut(obj) {
+        outEl.textContent = JSON.stringify(obj, null, 2);
+      }
+
+      btnDiscover.onclick = async () => {
+        setStatus("识别中...", true);
+        try {
+          const r = await fetch("/api/cmcc/discover-mounts");
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error || "识别失败");
+          setOut(d);
+          mountSelect.innerHTML = '<option value="">自动选择（推荐）</option>';
+          (d.mounts || []).forEach((m) => {
+            const op = document.createElement("option");
+            op.value = m.path;
+            op.textContent = `${m.name} (${m.path})`;
+            mountSelect.appendChild(op);
+          });
+          if (Array.isArray(d.suggestions) && d.suggestions.length === 1) {
+            mountSelect.value = d.suggestions[0].path;
+          }
+          setStatus("已识别挂载点。", true);
+        } catch (e) {
+          setStatus(e.message || "识别失败", false);
+        }
+      };
+
+      btnSetup.onclick = async () => {
+        setStatus("配置中...", true);
+        try {
+          const payload = {
+            mountPath: mountSelect.value || undefined,
+            intervalMs: Number(intervalMsEl.value || 5000),
+            downloadMode: downloadModeEl.value || "aria2",
+            clearHistory: "0",
+            name: "cmcc-root-auto",
+          };
+          const r = await fetch("/api/cmcc/auto-setup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error || "配置失败");
+          setOut(d);
+          setStatus(`已配置完成，监听目录：${d.mountPath}`, true);
+        } catch (e) {
+          setStatus(e.message || "配置失败", false);
+        }
+      };
+
+      btnStatus.onclick = async () => {
+        try {
+          const r = await fetch("/api/watcher/status?limit=30");
+          const d = await r.json();
+          setOut(d);
+          setStatus("状态已刷新。", true);
+        } catch (e) {
+          setStatus(e.message || "读取状态失败", false);
+        }
+      };
+    </script>
+  </body>
+</html>
